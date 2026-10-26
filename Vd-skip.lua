@@ -1,4 +1,5 @@
 local addonName = "Vd-skip"
+
 local frame = CreateFrame("Frame")
 
 -- Default settings
@@ -30,10 +31,23 @@ local function DebugPrint(...)
     end
 end
 
--- Check if NPC has any quests
+-- Check if NPC has any quests (available or active)
 local function HasQuests()
     return GetNumGossipAvailableQuests() > 0 or GetNumGossipActiveQuests() > 0
 end
+
+-- Check if any gossip option is of the wanted type (options = {text1, type1, text2, type2, ...})
+local function HasOptionType(options, wanted)
+    for i = 2, #options, 2 do
+        if options[i] == wanted then
+            return true
+        end
+    end
+    return false
+end
+
+-- Gossip option types that stop the addon from skipping the dialogue
+local PROTECTED_TYPES = { "binder", "banker", "trainer" }
 
 -- Main event handler
 frame:SetScript("OnEvent", function(self, event, ...)
@@ -50,21 +64,32 @@ frame:SetScript("OnEvent", function(self, event, ...)
     if event == "GOSSIP_SHOW" then
         DebugPrint("Gossip shown")
 
+        -- Never skip NPCs that have quests to pick up, continue or turn in
         if HasQuests() then
             DebugPrint("NPC has quests - not skipping")
             return
         end
 
         local options = { GetGossipOptions() }
+
+        -- Never skip NPCs that offer a service we'd be hiding:
+        -- innkeepers (hearthstone), bankers and trainers
+        for _, protectedType in ipairs(PROTECTED_TYPES) do
+            if HasOptionType(options, protectedType) then
+                DebugPrint("NPC offers", protectedType, "option - not skipping")
+                return
+            end
+        end
+
         for i = 1, #options, 2 do
             local text = options[i]
-            local type = options[i + 1]
-            DebugPrint("Option:", text, "Type:", type)
+            local optType = options[i + 1]
+            DebugPrint("Option:", text, "Type:", optType)
 
-            if VdSkipDB.skipFlightMasters and type == "taxi" then
+            if VdSkipDB.skipFlightMasters and optType == "taxi" then
                 DebugPrint("Selecting flight master option")
                 return SelectGossipOption((i + 1) / 2)
-            elseif VdSkipDB.skipVendors and type == "vendor" then
+            elseif VdSkipDB.skipVendors and optType == "vendor" then
                 DebugPrint("Selecting vendor option")
                 return SelectGossipOption((i + 1) / 2)
             end
