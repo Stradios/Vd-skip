@@ -1,4 +1,5 @@
 # Vd-skip – WoW 3.3.5a NPC Dialogue Skipping Addon
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/M8K423K344)
 
 **Version 4.0**
 
